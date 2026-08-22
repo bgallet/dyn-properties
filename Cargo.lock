@@ -21,6 +21,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "awhile"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4bb2f968e494b8c85fb6db0ae8372d9e39603bf2c79189ab353910e08a257725"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "bitflags"
 version = "2.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -37,6 +46,7 @@ name = "dyn-properties"
 version = "0.1.0"
 dependencies = [
  "arc-swap",
+ "awhile",
  "dyn-properties-derive",
  "serde",
  "serde_json",
@@ -51,6 +61,7 @@ dependencies = [
 name = "dyn-properties-derive"
 version = "0.1.0"
 dependencies = [
+ "awhile",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
