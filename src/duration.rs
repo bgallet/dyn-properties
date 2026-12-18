@@ -47,7 +47,8 @@ impl std::error::Error for DurationError {}
 /// Deserializes a `std::time::Duration`-typed field from its compact string form,
 /// returning `Option<Duration>` to match the internal helper-struct representation the
 /// derive macro uses for every bounded/defaulted field (including ones whose declared
-/// type is already `Option<Duration>` — see the design doc's default-overlay mechanism).
+/// type is already `Option<Duration>`): a key missing from the file deserializes to `None`,
+/// and the generated code then falls back to the field's default.
 /// Not meant to be called directly; wired in by the derive macro via
 /// `#[serde(deserialize_with = "...")]` on `Duration`-kind fields.
 #[doc(hidden)]
