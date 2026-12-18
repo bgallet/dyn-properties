@@ -27,6 +27,7 @@ impl Error {
     /// error bubbles up through its parent. Non-`Validation` variants pass through
     /// unchanged. Used by the derive macro's generated `Validate` impls for nested
     /// struct fields; not typically called directly.
+    #[must_use]
     pub fn prefixed(self, parent_field: &str) -> Self {
         match self {
             Error::Validation { field_path, reason } => Error::Validation {

@@ -131,7 +131,7 @@ fn three_levels_of_nesting_compose_a_dot_joined_field_path() {
     let err = cfg.validate().unwrap_err();
     match err {
         dyn_properties::Error::Validation { field_path, .. } => {
-            assert_eq!(field_path, "level1.level2.level3.deep")
+            assert_eq!(field_path, "level1.level2.level3.deep");
         }
         _ => panic!("expected Validation error"),
     }

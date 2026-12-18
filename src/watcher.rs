@@ -1,7 +1,7 @@
 use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -55,6 +55,11 @@ where
     ///
     /// Returns an error if the initial load fails; the background thread is only spawned
     /// once the initial load succeeds.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::Io`] if `path` can't be read, [`Error::Parse`] if its contents
+    /// don't parse, or [`Error::Validation`] if a field is out of bounds.
     pub fn start(path: impl Into<PathBuf>, interval: Duration) -> Result<Self, Error> {
         let path = path.into();
         let (initial_bytes, initial) = load_and_validate::<T, F>(&path)?;
@@ -142,6 +147,7 @@ where
     /// that aren't meant to be held across `.await` points or moved across threads. To
     /// carry the value across an `.await` or into another task/thread, clone the `Arc`
     /// out first: `Arc::clone(&watcher.load())`.
+    #[must_use]
     pub fn load(&self) -> Guard<Arc<T>> {
         self.inner.load()
     }
@@ -156,6 +162,7 @@ where
     /// coalesces: if several changes happen between two `wait_for_change` calls, only
     /// the latest is observed, and memory use never grows regardless of how many
     /// changes happen or how slowly a subscriber reads.
+    #[must_use]
     pub fn subscribe(&self) -> ChangeSubscription<T> {
         ChangeSubscription {
             inner: Arc::clone(&self.inner),
@@ -199,17 +206,20 @@ impl Notifier {
     }
 
     fn current_generation(&self) -> u64 {
-        self.state.lock().unwrap().generation
+        self.state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .generation
     }
 
     fn notify_change(&self) {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         state.generation += 1;
         self.condvar.notify_all();
     }
 
     fn close(&self) {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         state.closed = true;
         self.condvar.notify_all();
     }
@@ -230,7 +240,11 @@ impl<T> ChangeSubscription<T> {
     /// between two calls, only the latest is observed — intermediate values are not
     /// queued.
     pub fn wait_for_change(&mut self) -> Option<Arc<T>> {
-        let mut state = self.notifier.state.lock().unwrap();
+        let mut state = self
+            .notifier
+            .state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         loop {
             if state.generation != self.last_seen_generation {
                 self.last_seen_generation = state.generation;
@@ -239,7 +253,11 @@ impl<T> ChangeSubscription<T> {
             if state.closed {
                 return None;
             }
-            state = self.notifier.condvar.wait(state).unwrap();
+            state = self
+                .notifier
+                .condvar
+                .wait(state)
+                .unwrap_or_else(PoisonError::into_inner);
         }
     }
 
@@ -254,7 +272,11 @@ impl<T> ChangeSubscription<T> {
         let Some(deadline) = Instant::now().checked_add(timeout) else {
             return self.wait_for_change();
         };
-        let mut state = self.notifier.state.lock().unwrap();
+        let mut state = self
+            .notifier
+            .state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         loop {
             if state.generation != self.last_seen_generation {
                 self.last_seen_generation = state.generation;
@@ -271,7 +293,7 @@ impl<T> ChangeSubscription<T> {
                 .notifier
                 .condvar
                 .wait_timeout(state, deadline - now)
-                .unwrap();
+                .unwrap_or_else(PoisonError::into_inner);
             state = guard;
             // Loop back around regardless of whether this was a real notification, a
             // timeout, or a spurious wakeup: the generation/closed checks above and the

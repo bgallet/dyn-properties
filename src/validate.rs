@@ -10,5 +10,9 @@ use crate::Error;
 pub trait Validate {
     /// Returns `Ok(())` if every bounded field is within range, or the first
     /// [`Error::Validation`] encountered otherwise.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::Validation`] naming the first out-of-bounds field.
     fn validate(&self) -> Result<(), Error>;
 }

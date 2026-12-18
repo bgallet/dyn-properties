@@ -41,6 +41,8 @@ pub fn generate(struct_name: &syn::Ident, fields: &[ParsedField]) -> TokenStream
                     // instead of serde's default of silently discarding it — logged
                     // below, never a hard error (a config file staying loadable despite
                     // a stray/typo'd key is the whole point).
+                    // `IgnoredAny` is zero-sized on purpose; a set can't be `#[serde(flatten)]`ed.
+                    #[allow(clippy::zero_sized_map_values)]
                     #[serde(flatten)]
                     __dyn_properties_unknown_fields: ::std::collections::HashMap<
                         ::std::string::String,
@@ -54,7 +56,7 @@ pub fn generate(struct_name: &syn::Ident, fields: &[ParsedField]) -> TokenStream
                     let mut unknown_fields: ::std::vec::Vec<&str> = helper
                         .__dyn_properties_unknown_fields
                         .keys()
-                        .map(|k| k.as_str())
+                        .map(::std::string::String::as_str)
                         .collect();
                     unknown_fields.sort_unstable();
                     ::dyn_properties::exports::tracing::warn!(

@@ -12,6 +12,11 @@ pub trait Format {
     type Error: std::error::Error + Send + Sync + 'static;
 
     /// Parses `bytes` into `T`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Self::Error`](Format::Error) if `bytes` isn't valid for this format or
+    /// doesn't match `T`'s shape.
     fn parse<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, Self::Error>;
 }
 
