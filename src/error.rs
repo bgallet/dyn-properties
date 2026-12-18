@@ -4,6 +4,7 @@ use std::fmt;
 /// parsing it (in whichever [`Format`](crate::Format) was selected), or checking it
 /// against `#[range]`/`#[len]` bounds.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum Error {
     /// The config file could not be read (e.g. it doesn't exist or isn't readable).
     Io(std::io::Error),
@@ -26,6 +27,7 @@ impl Error {
     /// error bubbles up through its parent. Non-`Validation` variants pass through
     /// unchanged. Used by the derive macro's generated `Validate` impls for nested
     /// struct fields; not typically called directly.
+    #[must_use]
     pub fn prefixed(self, parent_field: &str) -> Self {
         match self {
             Error::Validation { field_path, reason } => Error::Validation {

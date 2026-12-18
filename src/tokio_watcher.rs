@@ -41,6 +41,11 @@ where
     /// Returns an error if the initial load fails; the background task is only spawned
     /// once the initial load succeeds. Must be called from within a tokio runtime — the
     /// same requirement `tokio::spawn` itself has.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::Io`] if `path` can't be read, [`Error::Parse`] if its contents
+    /// don't parse, or [`Error::Validation`] if a field is out of bounds.
     pub async fn start(path: impl Into<PathBuf>, interval: Duration) -> Result<Self, Error> {
         let path = path.into();
         let (initial_bytes, initial) = load_and_validate::<T, F>(&path).await?;
@@ -119,6 +124,7 @@ where
     /// Unlike [`crate::PropertyWatcher::load`] (which returns an `arc_swap::Guard`),
     /// this returns an owned, cheap-to-clone `Arc<T>` — there's no guard to hold or
     /// drop, so it's safe to hold across an `.await` point or move into another task.
+    #[must_use]
     pub fn load(&self) -> Arc<T> {
         Arc::clone(&self.watch_tx.borrow())
     }
@@ -131,6 +137,7 @@ where
     ///
     /// Only *future* changes are delivered — subscribing doesn't replay the current
     /// value; call [`load`](Self::load) for that.
+    #[must_use]
     pub fn subscribe(&self) -> ::tokio::sync::watch::Receiver<Arc<T>> {
         self.watch_tx.subscribe()
     }

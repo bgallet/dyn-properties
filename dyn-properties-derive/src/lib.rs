@@ -69,17 +69,17 @@ fn expand(input: &DeriveInput) -> Result<TokenStream2> {
         }
         check_required_compatibility(
             field_attrs.required,
-            &field_attrs.default,
+            field_attrs.default.as_ref(),
             &kind,
             &field_ident,
         )?;
         check_duration_has_default_or_required(
             &kind,
-            &field_attrs.default,
+            field_attrs.default.as_ref(),
             field_attrs.required,
             &field_ident,
         )?;
-        check_duration_default_literal_syntax(&field_attrs.default, &kind)?;
+        check_duration_default_literal_syntax(field_attrs.default.as_ref(), &kind)?;
         parsed_fields.push(ParsedField {
             field,
             ident: field_ident,
@@ -185,7 +185,7 @@ fn force_opaque(kind: FieldKind) -> FieldKind {
 /// `None`" — `#[required]` on top of that is a contradiction in the other direction).
 fn check_required_compatibility(
     required: bool,
-    default: &Option<syn::Expr>,
+    default: Option<&syn::Expr>,
     kind: &FieldKind,
     field_ident: &syn::Ident,
 ) -> Result<()> {
@@ -215,7 +215,7 @@ fn check_required_compatibility(
 
 fn check_duration_has_default_or_required(
     kind: &FieldKind,
-    default: &Option<syn::Expr>,
+    default: Option<&syn::Expr>,
     required: bool,
     field_ident: &syn::Ident,
 ) -> Result<()> {
@@ -253,7 +253,7 @@ fn check_duration_bound_literal_syntax(bound: &Bound, kind: &FieldKind) -> Resul
 /// `Option`-wrapped), requires it to be a string literal with valid duration syntax —
 /// checked at macro-expansion time for the same reason as bound literals above.
 fn check_duration_default_literal_syntax(
-    default: &Option<syn::Expr>,
+    default: Option<&syn::Expr>,
     kind: &FieldKind,
 ) -> Result<()> {
     let Some(expr) = default else {

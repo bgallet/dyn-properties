@@ -1,25 +1,54 @@
 //! Parses human-friendly duration strings like `"30s"` or `"1h30m"` into a
 //! [`std::time::Duration`].
 //!
-//! Parsing is delegated to and re-exported from the [`awhile`] crate.
-//! It accepts a concatenation of `<number><unit>` spans, e.g. `"100ms"`, `"5m"`, `"2h 37min"`,
-//! `"1h30m"`. A number may have a decimal fraction (`"1.5s"`), and the bare string `"0"`
-//! is also accepted.
-//! Supported units:
-//! `ns`, `us`/`µs`, `ms`, `s`/`sec`/`seconds`, `m`/`min`/`minutes`, `h`/`hours`,
-//! `d`/`days`, `w`/`weeks`, `M`/`months` (30.44 days), `y`/`years` (365.25 days).
-//!
-//! Warning that units are case-sensitive: `m` is minutes, `M` is months.
-pub use awhile::{DurationError, parse_duration};
+//! Parsing is delegated to the [`awhile`] crate, behind this crate's own
+//! [`DurationError`] so the parser can be swapped without a breaking change.
 
 use serde::Deserialize;
 
+use std::fmt;
 use std::time::Duration;
+
+/// Parses a human-friendly duration string into a [`Duration`].
+///
+/// The input is a concatenation of `<number><unit>` spans, e.g. `"100ms"`, `"5m"`,
+/// `"2h 37min"`, `"1h30m"`. A number may have a decimal fraction (`"1.5s"`), and the
+/// bare string `"0"` is also accepted. Supported units:
+/// `ns`, `us`/`µs`, `ms`, `s`/`sec`/`seconds`, `m`/`min`/`minutes`, `h`/`hours`,
+/// `d`/`days`, `w`/`weeks`, `M`/`months` (30.44 days), `y`/`years` (365.25 days).
+///
+/// Warning that units are case-sensitive: `m` is minutes, `M` is months.
+///
+/// # Errors
+///
+/// Returns a [`DurationError`] if `s` doesn't match the grammar above, or if the value
+/// doesn't fit in a [`Duration`].
+pub fn parse_duration(s: &str) -> Result<Duration, DurationError> {
+    awhile::parse_duration(s).map_err(|inner| DurationError { inner })
+}
+
+/// The string passed to [`parse_duration`] isn't a valid duration.
+///
+/// Deliberately opaque: use its [`Display`](fmt::Display) message, which says what was
+/// wrong and where.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DurationError {
+    inner: awhile::DurationError,
+}
+
+impl fmt::Display for DurationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.inner.fmt(f)
+    }
+}
+
+impl std::error::Error for DurationError {}
 
 /// Deserializes a `std::time::Duration`-typed field from its compact string form,
 /// returning `Option<Duration>` to match the internal helper-struct representation the
 /// derive macro uses for every bounded/defaulted field (including ones whose declared
-/// type is already `Option<Duration>` — see the design doc's default-overlay mechanism).
+/// type is already `Option<Duration>`): a key missing from the file deserializes to `None`,
+/// and the generated code then falls back to the field's default.
 /// Not meant to be called directly; wired in by the derive macro via
 /// `#[serde(deserialize_with = "...")]` on `Duration`-kind fields.
 #[doc(hidden)]
@@ -96,6 +125,12 @@ mod tests {
     }
 
     #[test]
+    fn error_message_says_what_and_where() {
+        let err = parse_duration("not-a-duration").unwrap_err();
+        assert_eq!(err.to_string(), "expected number at 0");
+    }
+
+    #[test]
     fn rejects_missing_unit() {
         assert!(parse_duration("30").is_err());
     }
@@ -135,7 +170,7 @@ mod tests {
         let w: Wrapper = serde_json::from_str(r#"{"field": "90s"}"#).unwrap();
         assert_eq!(w.field, Some(Duration::from_secs(90)));
 
-        let w: Wrapper = serde_json::from_str(r#"{}"#).unwrap();
+        let w: Wrapper = serde_json::from_str("{}").unwrap();
         assert_eq!(w.field, None);
 
         let w: Wrapper = serde_json::from_str(r#"{"field": null}"#).unwrap();

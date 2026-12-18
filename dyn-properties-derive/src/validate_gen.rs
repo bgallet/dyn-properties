@@ -10,9 +10,9 @@ pub fn generate(struct_name: &syn::Ident, fields: &[ParsedField]) -> TokenStream
     let checks: Vec<TokenStream> = fields.iter().map(field_check).collect();
 
     quote_spanned! {struct_name.span()=>
-        impl dyn_properties::Validate for #struct_name {
+        impl ::dyn_properties::Validate for #struct_name {
             #[allow(unused_comparisons, clippy::absurd_extreme_comparisons)]
-            fn validate(&self) -> ::std::result::Result<(), dyn_properties::Error> {
+            fn validate(&self) -> ::std::result::Result<(), ::dyn_properties::Error> {
                 #(#checks)*
                 ::std::result::Result::Ok(())
             }
@@ -28,7 +28,7 @@ fn field_check(field: &ParsedField) -> TokenStream {
     match (&field.kind, &field.bound) {
         (FieldKind::Numeric, Some(Bound::Range { min, max })) => quote_spanned! {span=>
             if self.#ident < (#min) || self.#ident > (#max) {
-                return ::std::result::Result::Err(dyn_properties::Error::Validation {
+                return ::std::result::Result::Err(::dyn_properties::Error::Validation {
                     field_path: #field_name.to_string(),
                     reason: ::std::format!("{} is out of range [{}, {}]", self.#ident, #min, #max),
                 });
@@ -36,7 +36,7 @@ fn field_check(field: &ParsedField) -> TokenStream {
         },
         (FieldKind::String, Some(Bound::Len { min, max })) => quote_spanned! {span=>
             if self.#ident.len() < (#min) || self.#ident.len() > (#max) {
-                return ::std::result::Result::Err(dyn_properties::Error::Validation {
+                return ::std::result::Result::Err(::dyn_properties::Error::Validation {
                     field_path: #field_name.to_string(),
                     reason: ::std::format!(
                         "length {} is out of range [{}, {}]", self.#ident.len(), #min, #max
@@ -51,12 +51,12 @@ fn field_check(field: &ParsedField) -> TokenStream {
             option_bound_check(ident, &field_name, inner, bound, span)
         }
         (FieldKind::Nested, _) => quote_spanned! {span=>
-            dyn_properties::Validate::validate(&self.#ident).map_err(|e| e.prefixed(#field_name))?;
+            ::dyn_properties::Validate::validate(&self.#ident).map_err(|e| e.prefixed(#field_name))?;
         },
         (FieldKind::Option(inner), None) if matches!(**inner, FieldKind::Nested) => {
             quote_spanned! {span=>
                 if let ::std::option::Option::Some(v) = &self.#ident {
-                    dyn_properties::Validate::validate(v).map_err(|e| e.prefixed(#field_name))?;
+                    ::dyn_properties::Validate::validate(v).map_err(|e| e.prefixed(#field_name))?;
                 }
             }
         }
@@ -78,7 +78,7 @@ fn option_bound_check(
     let inner_check = match (inner, bound) {
         (FieldKind::Numeric, Bound::Range { min, max }) => quote_spanned! {span=>
             if *v < (#min) || *v > (#max) {
-                return ::std::result::Result::Err(dyn_properties::Error::Validation {
+                return ::std::result::Result::Err(::dyn_properties::Error::Validation {
                     field_path: #field_name.to_string(),
                     reason: ::std::format!("{} is out of range [{}, {}]", v, #min, #max),
                 });
@@ -86,7 +86,7 @@ fn option_bound_check(
         },
         (FieldKind::String, Bound::Len { min, max }) => quote_spanned! {span=>
             if v.len() < (#min) || v.len() > (#max) {
-                return ::std::result::Result::Err(dyn_properties::Error::Validation {
+                return ::std::result::Result::Err(::dyn_properties::Error::Validation {
                     field_path: #field_name.to_string(),
                     reason: ::std::format!("length {} is out of range [{}, {}]", v.len(), #min, #max),
                 });
@@ -112,15 +112,15 @@ fn duration_range_check(
     quote_spanned! {span=>
         {
             static MIN: ::std::sync::LazyLock<::std::time::Duration> = ::std::sync::LazyLock::new(|| {
-                dyn_properties::parse_duration(#min)
+                ::dyn_properties::parse_duration(#min)
                     .expect(&::std::format!("invalid #[range] min literal on field `{}`", #field_name))
             });
             static MAX: ::std::sync::LazyLock<::std::time::Duration> = ::std::sync::LazyLock::new(|| {
-                dyn_properties::parse_duration(#max)
+                ::dyn_properties::parse_duration(#max)
                     .expect(&::std::format!("invalid #[range] max literal on field `{}`", #field_name))
             });
             if self.#ident < *MIN || self.#ident > *MAX {
-                return ::std::result::Result::Err(dyn_properties::Error::Validation {
+                return ::std::result::Result::Err(::dyn_properties::Error::Validation {
                     field_path: #field_name.to_string(),
                     reason: ::std::format!("{:?} is out of range [{:?}, {:?}]", self.#ident, *MIN, *MAX),
                 });
@@ -139,15 +139,15 @@ fn option_duration_range_check(
     quote_spanned! {span=>
         if let ::std::option::Option::Some(v) = &self.#ident {
             static MIN: ::std::sync::LazyLock<::std::time::Duration> = ::std::sync::LazyLock::new(|| {
-                dyn_properties::parse_duration(#min)
+                ::dyn_properties::parse_duration(#min)
                     .expect(&::std::format!("invalid #[range] min literal on field `{}`", #field_name))
             });
             static MAX: ::std::sync::LazyLock<::std::time::Duration> = ::std::sync::LazyLock::new(|| {
-                dyn_properties::parse_duration(#max)
+                ::dyn_properties::parse_duration(#max)
                     .expect(&::std::format!("invalid #[range] max literal on field `{}`", #field_name))
             });
             if *v < *MIN || *v > *MAX {
-                return ::std::result::Result::Err(dyn_properties::Error::Validation {
+                return ::std::result::Result::Err(::dyn_properties::Error::Validation {
                     field_path: #field_name.to_string(),
                     reason: ::std::format!("{:?} is out of range [{:?}, {:?}]", v, *MIN, *MAX),
                 });

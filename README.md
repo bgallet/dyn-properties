@@ -32,6 +32,13 @@ in place rather than taking the service down.
 
 ## Usage
 
+Add the crate with the format feature(s) you need (see [Cargo features](#cargo-features)):
+
+```toml
+[dependencies]
+dyn-properties = { version = "0.1", features = ["toml"] }
+```
+
 ```rust
 use dyn_properties::{DynProperties, PropertyWatcher, Toml};
 use std::sync::Arc;

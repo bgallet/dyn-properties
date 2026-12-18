@@ -1,4 +1,4 @@
-#![cfg_attr(docsrs, feature(doc_auto_cfg))]
+#![cfg_attr(docsrs, feature(doc_cfg))]
 
 //! Reads a config file — TOML, JSON, or your own [`Format`] — into a validated,
 //! hot-reloadable struct.
@@ -189,6 +189,9 @@
 //! thread-based [`PropertyWatcher`] while a tokio runtime is active and the `tokio`
 //! feature is enabled, a `tracing::warn!` points you at the alternative.
 
+// Lets the derive's `::dyn_properties::` paths resolve inside this crate's own tests.
+extern crate self as dyn_properties;
+
 pub use dyn_properties_derive::DynProperties;
 
 mod duration;
@@ -224,6 +227,7 @@ pub mod tokio {
     pub use crate::tokio_watcher::PropertyWatcher;
 }
 
+#[doc(hidden)]
 pub mod exports {
     pub use serde;
     pub use tracing;

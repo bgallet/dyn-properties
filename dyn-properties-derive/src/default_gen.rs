@@ -35,14 +35,13 @@ fn field_default(field: &ParsedField) -> TokenStream {
     };
 
     let constructed = match effective_kind {
-        FieldKind::Numeric => quote_spanned! {span=> #expr },
         FieldKind::String => quote_spanned! {span=>
             { let v: &str = #expr; v.to_string() }
         },
         FieldKind::Duration => quote_spanned! {span=>
             {
                 let v: &str = #expr;
-                dyn_properties::parse_duration(v)
+                ::dyn_properties::parse_duration(v)
                     .expect(&::std::format!("invalid #[default] duration literal on field `{}`", #field_name))
             }
         },
@@ -50,7 +49,9 @@ fn field_default(field: &ParsedField) -> TokenStream {
         // splice-the-expression-directly treatment as Nested — #[default(...)] just
         // needs to be a valid expression of the field's own type, e.g.
         // #[default(vec!["dev".to_string()])].
-        FieldKind::Nested | FieldKind::Opaque => quote_spanned! {span=> #expr },
+        FieldKind::Numeric | FieldKind::Nested | FieldKind::Opaque => {
+            quote_spanned! {span=> #expr }
+        }
         FieldKind::Option(_) => {
             unreachable!("Option<Option<T>> is rejected during type classification")
         }

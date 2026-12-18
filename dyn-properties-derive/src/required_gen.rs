@@ -22,7 +22,7 @@ pub fn generate(struct_name: &syn::Ident, fields: &[ParsedField]) -> TokenStream
 
     quote_spanned! {struct_name.span()=>
         #[doc(hidden)]
-        impl dyn_properties::HasRequiredField for #struct_name {
+        impl ::dyn_properties::HasRequiredField for #struct_name {
             const HAS_REQUIRED_FIELD: bool = #has_required_expr;
         }
     }
@@ -41,7 +41,7 @@ fn field_term(field: &ParsedField) -> Option<TokenStream> {
     if matches!(field.kind, FieldKind::Nested) {
         let ty = &field.field.ty;
         return Some(quote_spanned! {span=>
-            <#ty as dyn_properties::HasRequiredField>::HAS_REQUIRED_FIELD
+            <#ty as ::dyn_properties::HasRequiredField>::HAS_REQUIRED_FIELD
         });
     }
     None

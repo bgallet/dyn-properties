@@ -2,9 +2,13 @@
 name = "dyn-properties-derive"
 version = "0.1.0"
 edition = "2024"
-description = "Derive macro for dyn-properties."
+rust-version = "1.85"
+description = "Internal derive macro for dyn-properties. Use dyn-properties directly."
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/bgallet/dyn-properties"
+include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE-*"]
+readme = "README.md"
+documentation = "https://docs.rs/dyn-properties"
 
 [lib]
 proc-macro = true

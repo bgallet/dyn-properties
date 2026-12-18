@@ -31,7 +31,7 @@ struct PlainNumber;
 #[derive(Clone, Copy)]
 struct CountValue(u64);
 
-impl<'de> serde::de::IntoDeserializer<'de, ValueError> for CountValue {
+impl serde::de::IntoDeserializer<'_, ValueError> for CountValue {
     type Deserializer = Self;
 
     fn into_deserializer(self) -> Self {
