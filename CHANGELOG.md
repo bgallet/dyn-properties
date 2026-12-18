@@ -13,7 +13,8 @@ Initial release.
 
 - `#[derive(DynProperties)]` with `#[default(...)]`, `#[required]`,
   `#[range(...)]`, `#[len(...)]` and `#[opaque]` field attributes.
-- `Duration` fields with string literals such as `"5s"` or `"100ms"`.
+- `Duration` fields written as human-friendly strings such as `"5s"` or
+  `"1h30m"`, parsed with `awhile`.
 - Nested config structs, `Option<T>` fields, and `Vec`/map/set fields.
 - `PropertyWatcher`: thread-based hot reload, keeping the last good value when
   a reload fails, with change subscriptions.

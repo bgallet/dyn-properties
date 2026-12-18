@@ -135,7 +135,7 @@ mod tests {
         let w: Wrapper = serde_json::from_str(r#"{"field": "90s"}"#).unwrap();
         assert_eq!(w.field, Some(Duration::from_secs(90)));
 
-        let w: Wrapper = serde_json::from_str(r#"{}"#).unwrap();
+        let w: Wrapper = serde_json::from_str("{}").unwrap();
         assert_eq!(w.field, None);
 
         let w: Wrapper = serde_json::from_str(r#"{"field": null}"#).unwrap();
