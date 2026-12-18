@@ -28,13 +28,13 @@ pub fn generate(struct_name: &syn::Ident, fields: &[ParsedField]) -> TokenStream
     };
 
     quote_spanned! {struct_name.span()=>
-        impl<'de> dyn_properties::exports::serde::Deserialize<'de> for #struct_name {
+        impl<'de> ::dyn_properties::exports::serde::Deserialize<'de> for #struct_name {
             fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
             where
-                D: dyn_properties::exports::serde::Deserializer<'de>,
+                D: ::dyn_properties::exports::serde::Deserializer<'de>,
             {
-                #[derive(dyn_properties::exports::serde::Deserialize)]
-                #[serde(crate = "dyn_properties::exports::serde")]
+                #[derive(::dyn_properties::exports::serde::Deserialize)]
+                #[serde(crate = "::dyn_properties::exports::serde")]
                 struct #helper_name {
                     #(#helper_fields)*
                     // Catches any key that doesn't match one of the named fields above,
@@ -44,11 +44,11 @@ pub fn generate(struct_name: &syn::Ident, fields: &[ParsedField]) -> TokenStream
                     #[serde(flatten)]
                     __dyn_properties_unknown_fields: ::std::collections::HashMap<
                         ::std::string::String,
-                        dyn_properties::exports::serde::de::IgnoredAny,
+                        ::dyn_properties::exports::serde::de::IgnoredAny,
                     >,
                 }
 
-                let helper = <#helper_name as dyn_properties::exports::serde::Deserialize>::deserialize(deserializer)?;
+                let helper = <#helper_name as ::dyn_properties::exports::serde::Deserialize>::deserialize(deserializer)?;
 
                 if !helper.__dyn_properties_unknown_fields.is_empty() {
                     let mut unknown_fields: ::std::vec::Vec<&str> = helper
@@ -57,7 +57,7 @@ pub fn generate(struct_name: &syn::Ident, fields: &[ParsedField]) -> TokenStream
                         .map(|k| k.as_str())
                         .collect();
                     unknown_fields.sort_unstable();
-                    dyn_properties::exports::tracing::warn!(
+                    ::dyn_properties::exports::tracing::warn!(
                         struct_name = #struct_name_str,
                         unknown_fields = ?unknown_fields,
                         "dyn-properties: ignoring unknown field(s)"
@@ -90,7 +90,7 @@ fn helper_field(field: &ParsedField) -> TokenStream {
     };
     let deserialize_with = if matches!(effective_kind, FieldKind::Duration) {
         quote_spanned! {span=>
-            #[serde(deserialize_with = "dyn_properties::deserialize_duration_option")]
+            #[serde(deserialize_with = "::dyn_properties::deserialize_duration_option")]
         }
     } else {
         TokenStream::new()
@@ -133,7 +133,7 @@ fn overlay_assignment(field: &ParsedField, struct_name_str: &str) -> TokenStream
         // `const`), so this costs nothing at runtime either way.
         let ty = &field.field.ty;
         return quote_spanned! {span=>
-            #ident: if <#ty as dyn_properties::HasRequiredField>::HAS_REQUIRED_FIELD {
+            #ident: if <#ty as ::dyn_properties::HasRequiredField>::HAS_REQUIRED_FIELD {
                 helper.#ident.ok_or_else(|| #missing_required_error)?
             } else {
                 helper.#ident.unwrap_or(default_instance.#ident)
@@ -153,7 +153,7 @@ fn missing_required_error(
     span: proc_macro2::Span,
 ) -> TokenStream {
     quote_spanned! {span=>
-        <D::Error as dyn_properties::exports::serde::de::Error>::custom(::std::format!(
+        <D::Error as ::dyn_properties::exports::serde::de::Error>::custom(::std::format!(
             "{}: field `{}` is required and has no default, but was not found in the config file",
             #struct_name_str, #field_name
         ))

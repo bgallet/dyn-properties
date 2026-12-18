@@ -18,7 +18,6 @@ impl Format for Toml {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate as dyn_properties;
     use crate::{DynProperties, Validate};
 
     #[derive(DynProperties)]
