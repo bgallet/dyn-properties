@@ -15,6 +15,8 @@ Initial release.
   `#[range(...)]`, `#[len(...)]` and `#[opaque]` field attributes.
 - `Duration` fields written as human-friendly strings such as `"5s"` or
   `"1h30m"`, parsed with `awhile`.
+- `parse_duration`, with its own opaque `DurationError` so the underlying
+  parser can change without a breaking release.
 - Nested config structs, `Option<T>` fields, and `Vec`/map/set fields.
 - `PropertyWatcher`: thread-based hot reload, keeping the last good value when
   a reload fails, with change subscriptions.
